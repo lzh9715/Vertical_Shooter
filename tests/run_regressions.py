@@ -31,7 +31,7 @@ def main() -> int:
                          'config/custom_user_dir_name="VerticalShooterRegressionTests"\n')
 
         suites = [["--script", f"res://tests/{name}_regressions.gd"]
-                  for name in ["p1", "p2"]]
+                  for name in ["p1", "p2", "p3"]]
         for extra in [["--import"], *suites]:
             command = [engine, "--headless", "--path", str(project),
                        "--log-file", str(Path(temporary) / "godot.log"), *extra]

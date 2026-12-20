@@ -14,3 +14,4 @@ effect_value = 5.0
 mana_cost = 5
 cast_interval = 0.1
 base_value = 30
+module_category = &"STAT"

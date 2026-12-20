@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://data/items/ItemDefinition.gd" id="1_ier1w"]
+
+[resource]
+script = ExtResource("1_ier1w")
+id = &"module_short_life_compensation"
+display_name = "短寿补偿"
+description = "仅对基础寿命低于2秒的射弹生效：寿命+1.5秒。"
+base_price = 25
+rarity = 1
+spell_kind = 2
+effect_value = 1.5
+mana_cost = 4
+base_value = 25
+module_category = &"CONDITIONAL"
+target_attribute = &"lifetime"
+condition_kind = &"BASE_LIFETIME_LT"
+condition_value = 2.0

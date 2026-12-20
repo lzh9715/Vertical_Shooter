@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://data/items/ItemDefinition.gd" id="1_kucl0"]
+
+[resource]
+script = ExtResource("1_kucl0")
+id = &"module_orbit"
+display_name = "环绕模块"
+description = "射弹围绕玩家旋转；保留穿透、爆炸与触发效果。"
+base_price = 60
+rarity = 2
+spell_kind = 2
+effect_type = 13
+mana_cost = 15
+base_value = 60
+inherit_to_copy = false
+compatibility_group = &"MOTION_MODE"
+module_category = &"MOTION"
+operation = &"MODE"
+roll_weight = 0.5
+motion_tag = &"ORBIT"

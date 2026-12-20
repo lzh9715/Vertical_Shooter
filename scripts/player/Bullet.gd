@@ -18,6 +18,21 @@ const TRIGGER_ON_HIT_OR_EXPIRE := 3
 @export var damage := 1
 @export var is_homing := false
 @export var turn_speed := 5.0
+@export var is_orbiting := false
+@export var orbit_radius := 180.0
+var orbit_center: Node2D = null
+var orbit_angle := 0.0
+@export var is_boomerang := false
+@export var boomerang_out_time := 0.8
+@export var boomerang_return_speed_scale := 1.2
+var boomerang_elapsed := 0.0
+var boomerang_returning := false
+@export var is_sine := false
+@export var sine_amplitude := 100.0
+@export var sine_frequency := 1.5
+var sine_elapsed := 0.0
+var _sine_base := Vector2.ZERO
+var _sine_forward := Vector2.RIGHT
 
 # 穿透表示“这发子弹最多命中多少次”，不是“命中多少个不同目标”。
 @export var is_piercing := false
@@ -126,6 +141,17 @@ func reset_for_reuse() -> void:
 	copyable = true
 	copy_inherits_trigger = true
 	is_copy = false
+	is_orbiting = false
+	orbit_center = null
+	orbit_radius = 180.0
+	orbit_angle = 0.0
+	is_boomerang = false
+	boomerang_elapsed = 0.0
+	boomerang_returning = false
+	is_sine = false
+	sine_elapsed = 0.0
+	_sine_base = Vector2.ZERO
+	_sine_forward = Vector2.RIGHT
 	bounce_remaining = 0
 	refract_remaining = 0
 	return_remaining = 0
@@ -164,6 +190,40 @@ func _physics_process(delta):
 
 	if speed_delta != 0.0:
 		speed = maxf(0.0, speed + speed_delta * delta)
+
+	if is_orbiting:
+		if is_instance_valid(orbit_center):
+			orbit_angle += speed / maxf(orbit_radius, 1.0) * delta
+			global_position = orbit_center.global_position + Vector2.from_angle(orbit_angle) * orbit_radius
+			rotation = orbit_angle + PI * 0.5
+		_update_view_lifetime(delta)
+		return
+
+	if is_sine:
+		sine_elapsed += delta
+		_sine_base += _sine_forward * speed * delta
+		var sine_phase := TAU * sine_frequency * sine_elapsed
+		global_position = _sine_base + _sine_forward.rotated(PI * 0.5) * sine_amplitude * sin(sine_phase)
+		var sine_velocity := _sine_forward * speed + _sine_forward.rotated(PI * 0.5) * sine_amplitude * TAU * sine_frequency * cos(sine_phase)
+		if sine_velocity.length_squared() > 0.001:
+			rotation = sine_velocity.angle()
+		_update_view_lifetime(delta)
+		return
+
+	if is_boomerang:
+		boomerang_elapsed += delta
+		if boomerang_elapsed >= boomerang_out_time:
+			boomerang_returning = true
+		if boomerang_returning and is_instance_valid(orbit_center):
+			var to_home: Vector2 = orbit_center.global_position - global_position
+			if to_home.length() <= 12.0:
+				_expire(REASON_EXPIRED)
+				return
+			global_position += to_home.normalized() * speed * boomerang_return_speed_scale * delta
+		else:
+			global_position += Vector2.RIGHT.rotated(rotation) * speed * delta
+		_update_view_lifetime(delta)
+		return
 
 	if is_homing:
 		if not _is_valid_target(_target):
@@ -367,6 +427,12 @@ func _spawn_copy() -> void:
 		copy.area_entered.disconnect(connection.callable)
 	copy.visual_scene = null
 	copy.is_copy = true
+	copy.is_orbiting = false
+	copy.orbit_center = null
+	copy.orbit_radius = 0.0
+	copy.orbit_angle = 0.0
+	copy.is_boomerang = false
+	copy.is_sine = false
 	copy.return_remaining = 0
 	copy.speed = _start_speed
 	copy._start_speed = _start_speed

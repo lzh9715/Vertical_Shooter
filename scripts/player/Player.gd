@@ -135,7 +135,7 @@ func _fire_plan(plan: Dictionary) -> void:
 	var fired := false
 	var trigger_blocks: Array = plan.get("trigger_blocks", [])
 	for block in action_blocks:
-		var modifiers := _block_modifiers(block)
+		var modifiers := _block_modifiers(block, _first_attack(block))
 		for card in block:
 			if card == null or not card.is_attack():
 				continue
@@ -159,7 +159,7 @@ func fire_trigger_blocks(blocks: Array, origin: Vector2) -> void:
 	var wand := GameFlow.get_equipment().active_wand()
 	if wand != null and wand.body != null:
 		body_bonus = wand.body.definition.damage_bonus
-	var modifiers := _block_modifiers(block)
+	var modifiers := _block_modifiers(block, _first_attack(block))
 	for card in block:
 		if card == null or not card.is_attack():
 			continue
@@ -169,7 +169,13 @@ func fire_trigger_blocks(blocks: Array, origin: Vector2) -> void:
 		_fire_volley(effect, body_bonus, origin)
 	AudioManager.play_sfx(&"shoot", -9.0)
 
-func _block_modifiers(block: Array) -> Dictionary:
+func _first_attack(block: Array) -> ItemDefinition:
+	for card in block:
+		if card != null and card.is_attack():
+			return card
+	return null
+
+func _block_modifiers(block: Array, attack_card: ItemDefinition = null) -> Dictionary:
 	var modifiers := {
 		"homing": false,
 		"piercing": false,
@@ -177,6 +183,7 @@ func _block_modifiers(block: Array) -> Dictionary:
 		"explosive": false,
 		"radius": 0.0,
 		"damage_bonus": 0.0,
+		"speed_bonus": 0.0,
 		"bounce": 0,
 		"refract": 0,
 		"return": 0,
@@ -184,10 +191,20 @@ func _block_modifiers(block: Array) -> Dictionary:
 		"lifetime_bonus": 0.0,
 		"falloff": 0.8,
 		"floor": 0.3,
+		"orbit": false,
+		"orbit_radius": 180.0,
+		"boomerang": false,
+		"boomerang_out_time": 0.8,
+		"boomerang_return_speed_scale": 1.2,
+		"sine": false,
+		"sine_amplitude": 100.0,
+		"sine_frequency": 1.5,
 	}
 
 	for card in block:
 		if card == null or not card.is_module():
+			continue
+		if not _module_applies(card, attack_card):
 			continue
 		match card.effect_type:
 			ItemDefinition.EffectType.HOMING:
@@ -218,15 +235,63 @@ func _block_modifiers(block: Array) -> Dictionary:
 				modifiers.speed_delta -= card.effect_value
 			ItemDefinition.EffectType.LIFETIME:
 				modifiers.lifetime_bonus += card.effect_value
+			ItemDefinition.EffectType.ORBIT:
+				modifiers.orbit = true
+				modifiers.orbit_radius = card.orbit_radius
+			ItemDefinition.EffectType.BOOMERANG:
+				modifiers.boomerang = true
+				modifiers.boomerang_out_time = card.boomerang_out_time
+				modifiers.boomerang_return_speed_scale = card.boomerang_return_speed_scale
+			ItemDefinition.EffectType.SINE:
+				modifiers.sine = true
+				modifiers.sine_amplitude = card.sine_amplitude
+				modifiers.sine_frequency = card.sine_frequency
+		if card.target_attribute == &"projectile_speed":
+			modifiers.speed_bonus += card.effect_value
+		elif card.target_attribute == &"lifetime":
+			modifiers.lifetime_bonus += card.effect_value
+		elif card.target_attribute == &"damage":
+			modifiers.damage_bonus += card.effect_value
 
 	return modifiers
 
+func _module_applies(card: ItemDefinition, attack_card: ItemDefinition) -> bool:
+	if attack_card == null:
+		return card.condition_kind == &"NONE" and card.applies_to_projectile_ids.is_empty() and card.applies_to_tags.is_empty()
+	if not card.applies_to_projectile_ids.is_empty() and not card.applies_to_projectile_ids.has(attack_card.id):
+		return false
+	if not card.applies_to_tags.is_empty():
+		var found := false
+		for tag in card.applies_to_tags:
+			if attack_card.tags.has(tag) or attack_card.behavior_tag == tag:
+				found = true
+				break
+		if not found:
+			return false
+	match card.condition_kind:
+		&"BASE_SPEED_LT":
+			return attack_card.projectile_speed < card.condition_value
+		&"BASE_LIFETIME_LT":
+			return attack_card.lifetime < card.condition_value
+		&"HP_LT":
+			return float(max_hp) < card.condition_value
+	return true
+
 func _apply_module_effects(effect: Dictionary, modifiers: Dictionary) -> void:
 	effect.damage += modifiers.damage_bonus
+	effect.speed += modifiers.speed_bonus
 	effect.bounce = modifiers.bounce
 	effect.refract = modifiers.refract
 	effect.return_count = modifiers.return
 	effect.speed_delta = modifiers.speed_delta
+	effect.orbit = modifiers.orbit
+	effect.orbit_radius = modifiers.orbit_radius
+	effect.boomerang = modifiers.boomerang
+	effect.boomerang_out_time = modifiers.boomerang_out_time
+	effect.boomerang_return_speed_scale = modifiers.boomerang_return_speed_scale
+	effect.sine = modifiers.sine
+	effect.sine_amplitude = modifiers.sine_amplitude
+	effect.sine_frequency = modifiers.sine_frequency
 	effect.falloff = modifiers.falloff
 	effect.floor = modifiers.floor
 	effect.lifetime = maxf(0.1, effect.lifetime + modifiers.lifetime_bonus)
@@ -327,6 +392,14 @@ func _card_effect(card: ItemDefinition) -> Dictionary:
 		"return_count": 0,
 		"speed_delta": 0.0,
 		"lifetime": card.lifetime,
+		"orbit": false,
+		"orbit_radius": 180.0,
+		"boomerang": false,
+		"boomerang_out_time": 0.8,
+		"boomerang_return_speed_scale": 1.2,
+		"sine": false,
+		"sine_amplitude": 100.0,
+		"sine_frequency": 1.5,
 		"falloff": 0.8,
 		"floor": 0.3,
 		"offset_type": card.offset_type,
@@ -389,6 +462,19 @@ func _fire_volley(effect: Dictionary, body_bonus: int, origin = null) -> void:
 		bullet.copyable = effect.copyable
 		bullet.copy_inherits_trigger = effect.copy_inherits_trigger
 		bullet.trigger_blocks = effect.trigger_blocks
+		bullet.is_orbiting = effect.orbit
+		bullet.orbit_radius = effect.orbit_radius
+		bullet.orbit_center = self
+		bullet.orbit_angle = 0.0
+		bullet.is_boomerang = effect.boomerang
+		bullet.boomerang_out_time = effect.boomerang_out_time
+		bullet.boomerang_return_speed_scale = effect.boomerang_return_speed_scale
+		bullet.boomerang_elapsed = 0.0
+		bullet.boomerang_returning = false
+		bullet.is_sine = effect.sine
+		bullet.sine_amplitude = effect.sine_amplitude
+		bullet.sine_frequency = effect.sine_frequency
+		bullet.sine_elapsed = 0.0
 		bullet.refresh_visuals()
 
 		if not ProjectileRegistry.register(bullet, &"player"):
@@ -406,6 +492,12 @@ func _fire_volley(effect: Dictionary, body_bonus: int, origin = null) -> void:
 			angle_offset += deg_to_rad(effect.offset_angle)
 
 		bullet.rotation = angle_offset
+		if effect.orbit:
+			bullet.orbit_angle = angle_offset
+			bullet.global_position = global_position + Vector2.from_angle(angle_offset) * float(effect.orbit_radius)
+		if effect.sine:
+			bullet._sine_base = bullet.global_position
+			bullet._sine_forward = Vector2.RIGHT.rotated(angle_offset)
 
 	AudioManager.play_sfx(&"shoot", -6.0)
 

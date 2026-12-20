@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://data/items/ItemDefinition.gd" id="1_opowr"]
+
+[resource]
+script = ExtResource("1_opowr")
+id = &"module_boomerang"
+display_name = "往返模块"
+description = "射弹向前飞行后掉头返回玩家，不复制弹体。"
+base_price = 65
+rarity = 2
+spell_kind = 2
+effect_type = 14
+mana_cost = 18
+base_value = 65
+inherit_to_copy = false
+compatibility_group = &"MOTION_MODE"
+module_category = &"MOTION"
+operation = &"MODE"
+roll_weight = 0.5
+motion_tag = &"BOOMERANG"

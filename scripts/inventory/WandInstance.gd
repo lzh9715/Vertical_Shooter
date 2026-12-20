@@ -76,14 +76,27 @@ func _candidate_valid(candidate: Array) -> bool:
 	var blocks := CastSimulator.build_blocks(candidate)
 	for block in blocks:
 		var mode_kind := {}
+		var primary_motions := {}
+		var has_homing := false
+		var has_redirect := false
 		for card in block:
 			if card == null or not card.is_module():
 				continue
+			if card.effect_type in [ItemDefinition.EffectType.ORBIT, ItemDefinition.EffectType.BOOMERANG, ItemDefinition.EffectType.SINE]:
+				primary_motions[card.effect_type] = true
+			elif card.effect_type == ItemDefinition.EffectType.HOMING:
+				has_homing = true
+			elif card.effect_type == ItemDefinition.EffectType.BOUNCE or card.effect_type == ItemDefinition.EffectType.REFRACT:
+				has_redirect = true
 			if card.compatibility_group == &"":
 				continue
 			if mode_kind.has(card.compatibility_group) and int(mode_kind[card.compatibility_group]) != card.effect_type:
 				return false
 			mode_kind[card.compatibility_group] = card.effect_type
+		if primary_motions.size() > 1:
+			return false
+		if not primary_motions.is_empty() and (has_homing or has_redirect):
+			return false
 	return true
 
 func add_card(definition: ItemDefinition) -> bool:

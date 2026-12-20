@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://data/items/ItemDefinition.gd" id="1_qteyq"]
+
+[resource]
+script = ExtResource("1_qteyq")
+id = &"module_sine"
+display_name = "正弦模块"
+description = "射弹沿前方前进的同时，沿垂直方向做正弦偏移。"
+base_price = 40
+rarity = 1
+spell_kind = 2
+effect_type = 15
+mana_cost = 12
+base_value = 40
+inherit_to_copy = false
+compatibility_group = &"MOTION_MODE"
+module_category = &"MOTION"
+operation = &"MODE"
+roll_weight = 0.75
+motion_tag = &"SINE"
