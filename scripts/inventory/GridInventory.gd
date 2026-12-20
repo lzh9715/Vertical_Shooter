@@ -75,6 +75,46 @@ func add_card(definition: ItemDefinition, count := 1) -> void:
 		add(ItemStack.new(definition, chunk))
 		remaining -= chunk
 
+func count_definition(definition: ItemDefinition) -> int:
+	var total := 0
+	for item in cells:
+		if item is ItemStack and item.definition == definition:
+			total += item.count
+	for item in overflow:
+		if item is ItemStack and item.definition == definition:
+			total += item.count
+	return total
+
+func remove_definition(definition: ItemDefinition, count := 1) -> int:
+	var remaining := maxi(count, 0)
+	if remaining <= 0:
+		return 0
+	var removed := 0
+	for i in range(cells.size()):
+		if remaining <= 0:
+			break
+		var item = cells[i]
+		if item is ItemStack and item.definition == definition:
+			var take: int = mini(item.count, remaining)
+			item.count -= take
+			remaining -= take
+			removed += take
+			if item.count <= 0:
+				cells[i] = null
+	for i in range(overflow.size() - 1, -1, -1):
+		if remaining <= 0:
+			break
+		var overflow_item = overflow[i]
+		if overflow_item is ItemStack and overflow_item.definition == definition:
+			var take: int = mini(overflow_item.count, remaining)
+			overflow_item.count -= take
+			remaining -= take
+			removed += take
+			if overflow_item.count <= 0:
+				overflow.remove_at(i)
+	_auto_transfer_overflow()
+	return removed
+
 # ---------- 取出 / 移动 ----------
 
 func remove_at(index: int):

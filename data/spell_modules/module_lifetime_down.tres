@@ -13,3 +13,4 @@ effect_type = 12
 effect_value = -2.0
 mana_cost = 10
 base_value = 20
+module_category = &"LIFECYCLE"

@@ -38,6 +38,9 @@ enum EffectType {
 	ACCELERATE,
 	DECELERATE,
 	LIFETIME,
+	ORBIT,
+	BOOMERANG,
+	SINE,
 }
 
 enum OffsetType {
@@ -92,6 +95,21 @@ enum TriggerType {
 @export var damage_falloff := 0.8
 @export var damage_floor := 0.3
 @export var target_rule: StringName = &""
+@export var module_category: StringName = &""
+@export var target_attribute: StringName = &""
+@export var operation: StringName = &"ADD"
+@export var applies_to_tags: Array[StringName] = []
+@export var applies_to_projectile_ids: Array[StringName] = []
+@export var condition_kind: StringName = &"NONE"
+@export var condition_value := 0.0
+@export var roll_weight := 1.0
+@export var min_act := 1
+@export var motion_tag: StringName = &""
+@export var orbit_radius := 180.0
+@export var boomerang_out_time := 0.8
+@export var boomerang_return_speed_scale := 1.2
+@export var sine_amplitude := 100.0
+@export var sine_frequency := 1.5
 
 @export_group("攻击卡基础")
 @export var base_damage := 0

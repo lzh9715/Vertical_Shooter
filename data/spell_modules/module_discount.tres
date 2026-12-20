@@ -11,3 +11,4 @@ base_price = 20
 spell_kind = 2
 mana_discount = 20
 base_value = 20
+module_category = &"MANA"

@@ -13,3 +13,4 @@ effect_type = 10
 effect_value = 50.0
 mana_cost = 10
 base_value = 20
+module_category = &"MOTION"

@@ -58,8 +58,9 @@ func generate() -> void:
 	row2.shuffle()
 
 	var row3: Array[ShopOffer] = []
+	var luck := GameFlow.get_player_stats().luck
 	for i in range(ROW_SIZE):
-		var card := _pick(ItemCatalog.cards())
+		var card := ItemCatalog.pick_card_by_rarity(ItemCatalog.cards(), luck)
 		if card != null:
 			row3.append(_make_offer(card))
 

@@ -14,3 +14,4 @@ mana_cost = 20
 cast_interval = 0.2
 multicast_count = 3
 base_value = 80
+module_category = &"COUNT"

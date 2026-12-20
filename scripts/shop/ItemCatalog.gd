@@ -138,6 +138,29 @@ static func make_affixes(category: int, rarity: int = 0) -> Array[ItemAffix]:
 
 	return result
 
+## 法术卡商店抽取：先按幸运/稀有度权重选层级，再在层级内按 roll_weight 选卡。
+static func pick_card_by_rarity(pool: Array[ItemDefinition], luck: float) -> ItemDefinition:
+	if pool.is_empty():
+		return null
+	var target := roll_rarity(luck)
+	for tier in range(target, -1, -1):
+		var candidates: Array[ItemDefinition] = []
+		var total_weight := 0.0
+		for card in pool:
+			if card != null and card.rarity == tier:
+				candidates.append(card)
+				total_weight += maxf(card.roll_weight, 0.0)
+		if candidates.is_empty() or total_weight <= 0.0:
+			continue
+		var roll := randf() * total_weight
+		var running := 0.0
+		for card in candidates:
+			running += maxf(card.roll_weight, 0.0)
+			if roll <= running:
+				return card
+		return candidates[candidates.size() - 1]
+	return pool[randi_range(0, pool.size() - 1)]
+
 static func rarity_name(rarity: int) -> String:
 	match rarity:
 		0: return "普通"
